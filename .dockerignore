@@ -1,0 +1,11 @@
+.venv
+.env
+.git
+.pytest_cache
+.ruff_cache
+credentials
+data/*.sqlite3
+data/*.sqlite3-*
+outputs
+dist
+build

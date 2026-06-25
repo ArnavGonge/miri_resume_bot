@@ -1,0 +1,38 @@
+[project]
+name = "resume-bot"
+version = "0.1.0"
+description = "CLI bot for recruiter outreach drafts and Gmail approval-based sending"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+  "ddgs>=9.0.0",
+  "google-api-python-client>=2.170.0",
+  "google-auth-httplib2>=0.2.0",
+  "google-auth-oauthlib>=1.2.0",
+  "google-genai>=1.20.0",
+  "openpyxl>=3.1.0",
+]
+
+[project.scripts]
+resume-bot = "resume_bot.cli:main"
+
+[dependency-groups]
+dev = [
+  "pytest>=8.0.0",
+  "ruff>=0.11.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
