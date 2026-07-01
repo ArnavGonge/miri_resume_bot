@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+import re
 from urllib.parse import urlparse
 
 from resume_bot.models import Contact, ResearchResult, RoleMatch, SearchResult
 from resume_bot.search import SearchProvider, UrlChecker
 
-ROLE_TERMS = [
+CAREER_TERMS = [
     "marketing",
     "communications",
     "brand",
@@ -22,8 +23,43 @@ ROLE_TERMS = [
     "sales support",
     "business development",
     "consulting support",
+]
+
+SENIORITY_ALLOW_TERMS = [
+    "intern",
+    "internship",
     "graduate",
     "entry level",
+    "entry-level",
+    "junior",
+    "assistant",
+    "associate",
+    "coordinator",
+    "administrator",
+    "officer",
+    "analyst",
+    "specialist",
+    "executive",
+    "consultant",
+]
+
+SENIORITY_BLOCK_TERMS = [
+    "senior",
+    "sr",
+    "lead",
+    "principal",
+    "manager",
+    "head",
+    "director",
+    "vp",
+    "vice president",
+    "chief",
+    "cfo",
+    "cto",
+    "ceo",
+    "coo",
+    "founder",
+    "partner",
 ]
 
 
@@ -71,7 +107,9 @@ def build_queries(contact: Contact) -> list[str]:
         "marketing OR communications OR brand",
         "crm OR content OR analytics",
         "\"business analyst\" OR \"project coordinator\"",
-        "\"graduate\" OR \"entry level\" OR \"sales support\" OR \"business development\"",
+        "\"graduate\" OR \"entry level\" OR junior OR assistant OR associate",
+        "coordinator OR analyst OR specialist OR executive",
+        "\"sales support\" OR \"business development\"",
     ]
     queries: list[str] = []
     linkedin_company_jobs_url = _linkedin_company_jobs_url(contact.company_linkedin)
@@ -90,9 +128,11 @@ def rank_role_results(results: list[SearchResult] | tuple[SearchResult, ...]) ->
     ranked: list[RoleMatch] = []
     for result in list(results):
         haystack = f"{result.title} {result.snippet}".lower()
-        matched_terms = [term for term in ROLE_TERMS if term in haystack]
+        matched_terms = [term for term in CAREER_TERMS if _contains_term(haystack, term)]
         score = len(matched_terms)
         if score == 0:
+            continue
+        if not _is_target_seniority(result):
             continue
         ranked.append(
             RoleMatch(
@@ -106,6 +146,14 @@ def rank_role_results(results: list[SearchResult] | tuple[SearchResult, ...]) ->
         )
     ranked.sort(key=lambda role: (-role.score, role.title.lower()))
     return ranked[:5]
+
+
+def _is_target_seniority(result: SearchResult) -> bool:
+    seniority_text = f"{result.title} {result.snippet}".lower()
+    title_text = result.title.lower()
+    if any(_contains_term(title_text, term) for term in SENIORITY_BLOCK_TERMS):
+        return False
+    return any(_contains_term(seniority_text, term) for term in SENIORITY_ALLOW_TERMS)
 
 
 def is_company_role_result(result: SearchResult, contact: Contact) -> bool:
@@ -125,6 +173,11 @@ def _domain_for_search(url: str) -> str:
         return ""
     parsed = urlparse(url if "://" in url else f"https://{url}")
     return parsed.netloc.replace("www.", "")
+
+
+def _contains_term(text: str, term: str) -> bool:
+    pattern = re.escape(term).replace(r"\ ", r"[\s-]+")
+    return re.search(rf"(?<![a-z0-9]){pattern}(?![a-z0-9])", text) is not None
 
 
 def _linkedin_company_jobs_url(company_linkedin: str) -> str:

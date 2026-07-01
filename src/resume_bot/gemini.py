@@ -44,6 +44,8 @@ Rules:
 - Use the recruiter's first name if available.
 - Mention the company and the candidate's relevant experience.
 - If relevant roles are listed, mention one or two role titles naturally.
+- Only mention roles suitable for entry-level to 1-2 levels above entry.
+- Do not mention senior, manager, lead, head, director, or executive-leadership roles.
 - Do not invent personal facts beyond the supplied context.
 - Do not use markdown.
 

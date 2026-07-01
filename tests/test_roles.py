@@ -17,6 +17,17 @@ def test_build_queries_include_company_and_domain() -> None:
     queries = build_queries(contact)
     assert any("linkedin.com/jobs/view" in query for query in queries)
     assert any("site:acme.com.au" in query for query in queries)
+    joined_queries = " ".join(queries).lower()
+    for seniority_term in [
+        "graduate",
+        "junior",
+        "assistant",
+        "associate",
+        "coordinator",
+        "analyst",
+        "specialist",
+    ]:
+        assert seniority_term in joined_queries
 
 
 def test_rank_role_results_filters_relevant_roles() -> None:
@@ -38,6 +49,83 @@ def test_rank_role_results_filters_relevant_roles() -> None:
     )
     assert len(ranked) == 1
     assert ranked[0].title == "Marketing Coordinator"
+
+
+def test_rank_role_results_accepts_entry_level_to_two_levels_above_roles() -> None:
+    ranked = rank_role_results(
+        [
+            SearchResult(
+                title="Marketing Coordinator",
+                url="https://example.com/marketing-coordinator",
+                snippet="Brand and content support",
+                source="ddgs",
+            ),
+            SearchResult(
+                title="Junior CRM Specialist",
+                url="https://example.com/junior-crm-specialist",
+                snippet="CRM lifecycle role",
+                source="ddgs",
+            ),
+            SearchResult(
+                title="Business Analyst",
+                url="https://example.com/business-analyst",
+                snippet="Analytics and business analyst role",
+                source="ddgs",
+            ),
+            SearchResult(
+                title="Content Executive",
+                url="https://example.com/content-executive",
+                snippet="Content and communications role",
+                source="ddgs",
+            ),
+        ]
+    )
+
+    assert {role.title for role in ranked} == {
+        "Marketing Coordinator",
+        "Junior CRM Specialist",
+        "Business Analyst",
+        "Content Executive",
+    }
+
+
+def test_rank_role_results_rejects_senior_manager_and_leadership_roles() -> None:
+    ranked = rank_role_results(
+        [
+            SearchResult(
+                title="Senior Marketing Specialist",
+                url="https://example.com/senior-marketing-specialist",
+                snippet="Marketing and brand role",
+                source="ddgs",
+            ),
+            SearchResult(
+                title="Marketing Manager",
+                url="https://example.com/marketing-manager",
+                snippet="Marketing and communications role",
+                source="ddgs",
+            ),
+            SearchResult(
+                title="Lead Business Analyst",
+                url="https://example.com/lead-business-analyst",
+                snippet="Business analyst role",
+                source="ddgs",
+            ),
+            SearchResult(
+                title="Head of Brand",
+                url="https://example.com/head-of-brand",
+                snippet="Brand and communications role",
+                source="ddgs",
+            ),
+            SearchResult(
+                title="Director of Communications",
+                url="https://example.com/director-communications",
+                snippet="Communications role",
+                source="ddgs",
+            ),
+        ]
+    )
+
+    assert ranked == []
 
 
 def test_free_search_provider_returns_empty_results_on_timeout(monkeypatch) -> None:

@@ -31,6 +31,8 @@ def test_build_prompt_mentions_roles_and_company() -> None:
     prompt = build_prompt(contact, research, "Resume body")
     assert "Northwind" in prompt
     assert "CRM Coordinator" in prompt
+    assert "entry-level to 1-2 levels above entry" in prompt
+    assert "senior, manager, lead, head, director" in prompt
 
 
 def test_parse_draft_response_accepts_json() -> None:
